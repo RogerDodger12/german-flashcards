@@ -1,0 +1,11 @@
+{
+  "name": "Sag's auf Deutsch",
+  "short_name": "Auf Deutsch",
+  "description": "English to German travel phrase flashcards that work offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1e9d6",
+  "theme_color": "#1f5b44",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

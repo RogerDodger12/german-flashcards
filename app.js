@@ -1,0 +1,205 @@
+(function () {
+  "use strict";
+  var D = window.DECK;
+  var app = document.getElementById("app");
+
+  /* ---------- storage (every access guarded) ---------- */
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  var progress = store.get("gf.progress", {});
+  var theme = store.get("gf.theme", "forest");
+  var pronoun = store.get("gf.pronoun", "I");
+  var qState = {};
+  var THEMES = [
+    { id: "forest", name: "Forest", color: "#1f5b44", meta: "#1f5b44" },
+    { id: "sunset", name: "Sunset", color: "#e8695f", meta: "#e8695f" },
+    { id: "modern", name: "Modern", color: "#19c3b1", meta: "#17191c" }
+  ];
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", theme);
+    var t = THEMES.filter(function (x) { return x.id === theme; })[0] || THEMES[0];
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute("content", t.meta);
+  }
+
+  /* ---------- deck ---------- */
+  var byId = {};
+  D.patterns.forEach(function (p) { byId[p.id] = p; });
+  var cats = D.categories.map(function (c) {
+    var cards = [];
+    c.pattern_ids.forEach(function (id) { cards.push({ id: id, kind: "pattern", p: byId[id] }); });
+    c.fixed_indexes.forEach(function (i) { cards.push({ id: "f" + ("00" + i).slice(-3), kind: "fixed", f: D.fixed[i] }); });
+    return { name: c.name, cards: cards };
+  });
+  var PKEYS = D.pronouns.map(function (p) { return p.key; });
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function up(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  function effKey(card) {
+    var p = card.p;
+    if (p.forms[pronoun]) return pronoun;
+    if (p.forms["default"]) return "default";
+    for (var i = 0; i < PKEYS.length; i++) if (p.forms[PKEYS[i]]) return PKEYS[i];
+    return "default";
+  }
+  function qIndex(card) { var q = card.p.slots.q; return qState[card.id] != null ? qState[card.id] : q.default; }
+  function textFor(card) {
+    if (card.kind === "fixed") return { en: card.f.english, de: card.f.german, note: card.f.note || "" };
+    var p = card.p, f = p.forms[effKey(card)], en = f.en, de = f.de;
+    if (p.slots) { var o = p.slots.q.options[qIndex(card)]; en = en.replace("{q}", o.en); de = de.replace("{q}", o.de); }
+    return { en: up(en), de: up(de), note: p.note || "" };
+  }
+  function status(card) { return progress[card.id] || ""; }
+  function setStatus(card, s) { if (progress[card.id] === s) delete progress[card.id]; else progress[card.id] = s; store.set("gf.progress", progress); }
+  function known(c) { return c.cards.filter(function (x) { return status(x) === "known"; }).length; }
+
+  /* ---------- views ---------- */
+  function go(h) { location.hash = h; }
+
+  function viewHome() {
+    var total = 0, got = 0;
+    cats.forEach(function (c) { total += c.cards.length; got += known(c); });
+    var html = '<h1>Sag’s auf Deutsch</h1><p class="sub">English to German phrases for travel and everyday conversation.</p>' +
+      '<div class="overall"><div class="bar"><i style="width:' + (total ? got / total * 100 : 0) + '%"></i></div>' +
+      '<div class="small">' + got + ' of ' + total + ' marked known</div></div>' +
+      '<h2>Categories</h2><ul class="cats" style="margin-top:12px">';
+    cats.forEach(function (c, i) {
+      var k = known(c);
+      html += '<li><button class="cat" data-cat="' + i + '"><span class="name">' + esc(c.name) + '</span>' +
+        '<span class="meta">' + c.cards.length + ' cards · ' + k + ' known</span>' +
+        '<span class="bar"><i style="width:' + (c.cards.length ? k / c.cards.length * 100 : 0) + '%"></i></span></button></li>';
+    });
+    html += '</ul><div class="themes"><div class="small">Color scheme</div><div class="row">';
+    THEMES.forEach(function (t) {
+      html += '<button class="swatch" data-theme="' + t.id + '" aria-pressed="' + (t.id === theme) + '"><i style="background:' + t.color + '"></i>' + t.name + '</button>';
+    });
+    html += '</div><button class="linkbtn" id="reset">Reset my progress</button></div>';
+    app.innerHTML = html;
+    app.querySelectorAll(".cat").forEach(function (b) { b.onclick = function () { go("#/c/" + b.dataset.cat); }; });
+    app.querySelectorAll(".swatch").forEach(function (b) {
+      b.onclick = function () { theme = b.dataset.theme; store.set("gf.theme", theme); applyTheme(); viewHome(); };
+    });
+    document.getElementById("reset").onclick = function () {
+      if (window.confirm("Clear all known / still-learning marks?")) { progress = {}; store.set("gf.progress", progress); viewHome(); }
+    };
+  }
+
+  function viewCat(ci) {
+    var c = cats[ci];
+    var html = '<div class="topbar"><button class="back" id="home">← Categories</button><span class="count">' + known(c) + ' / ' + c.cards.length + ' known</span></div>' +
+      '<h2>' + esc(c.name) + '</h2><ul class="list">';
+    c.cards.forEach(function (card, i) {
+      var t = textFor(card);
+      var tag = card.kind === "pattern" ? (card.p.slots ? "pronoun + number" : (effKey(card) === "default" ? "number" : "pronoun")) : "";
+      html += '<li><button class="item" data-i="' + i + '"><span class="dot ' + status(card) + '" title="' + (status(card) || "new") + '"></span>' +
+        '<span class="txt">' + esc(t.en) + '</span>' + (tag ? '<span class="tag">' + tag + '</span>' : "") + '</button></li>';
+    });
+    html += "</ul>";
+    app.innerHTML = html;
+    document.getElementById("home").onclick = function () { go("#/"); };
+    app.querySelectorAll(".item").forEach(function (b) { b.onclick = function () { go("#/c/" + ci + "/" + b.dataset.i); }; });
+    window.scrollTo(0, 0);
+  }
+
+  function viewCard(ci, n) {
+    var c = cats[ci], card = c.cards[n];
+    if (!card) return viewCat(ci);
+    var hasPron = card.kind === "pattern" && Object.keys(card.p.forms).some(function (k) { return k !== "default"; });
+    var hasQ = card.kind === "pattern" && card.p.slots;
+    var canSpeak = "speechSynthesis" in window;
+
+    var html = '<div class="topbar"><button class="back" id="back">← ' + esc(c.name) + '</button><span class="count">' + (n + 1) + ' / ' + c.cards.length + '</span></div>' +
+      '<button class="card" id="card" aria-label="Flip card"><div class="face face-front"><span class="lang">English</span><div class="big" id="en"></div><div class="hint">Tap to see the German</div></div>' +
+      '<div class="face face-back"><span class="lang">Deutsch</span><div class="big" id="de"></div><div class="note" id="note" hidden></div></div></button>' +
+      '<div class="pickers">';
+    if (hasPron) {
+      html += '<div><h3>Who</h3><div class="chips" id="pron">';
+      D.pronouns.forEach(function (p) {
+        html += '<button class="chip" data-k="' + p.key + '">' + esc(p.label.replace(/ \(.*\)/, "")) + '<small>' + esc(p.german) + '</small></button>';
+      });
+      html += "</div></div>";
+    }
+    if (hasQ) {
+      html += '<div><h3>How many</h3><div class="chips" id="qty">';
+      card.p.slots.q.options.forEach(function (o, i) { html += '<button class="chip" data-i="' + i + '">' + (i + 1) + "</button>"; });
+      html += "</div></div>";
+    }
+    html += "</div>";
+    if (canSpeak) html += '<div class="nav"><button class="btn say" id="say">▶ Hear it in German</button></div>';
+    html += '<div class="actions"><button class="btn learn" id="learn">Still learning</button><button class="btn know" id="know">Known</button></div>' +
+      '<div class="nav"><button class="btn" id="prev">← Previous</button><button class="btn" id="next">Next →</button></div>';
+    app.innerHTML = html;
+    window.scrollTo(0, 0);
+
+    var cardEl = document.getElementById("card");
+    function update() {
+      var t = textFor(card);
+      document.getElementById("en").textContent = t.en;
+      document.getElementById("de").textContent = t.de;
+      var noteEl = document.getElementById("note");
+      noteEl.textContent = t.note; noteEl.hidden = !t.note;
+      if (hasPron) {
+        var ek = effKey(card);
+        document.querySelectorAll("#pron .chip").forEach(function (b) {
+          b.disabled = !card.p.forms[b.dataset.k];
+          b.setAttribute("aria-pressed", String(b.dataset.k === ek));
+        });
+      }
+      if (hasQ) {
+        var qi = qIndex(card);
+        document.querySelectorAll("#qty .chip").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.i === qi)); });
+      }
+      document.getElementById("learn").setAttribute("aria-pressed", String(status(card) === "learning"));
+      document.getElementById("know").setAttribute("aria-pressed", String(status(card) === "known"));
+    }
+    update();
+
+    cardEl.onclick = function () { cardEl.classList.toggle("flipped"); };
+    if (hasPron) document.querySelectorAll("#pron .chip").forEach(function (b) {
+      b.onclick = function () { pronoun = b.dataset.k; store.set("gf.pronoun", pronoun); update(); };
+    });
+    if (hasQ) document.querySelectorAll("#qty .chip").forEach(function (b) {
+      b.onclick = function () { qState[card.id] = +b.dataset.i; update(); };
+    });
+    function advance() { if (n + 1 < c.cards.length) go("#/c/" + ci + "/" + (n + 1)); else go("#/c/" + ci); }
+    function mark(s) { setStatus(card, s); update(); if (status(card)) setTimeout(advance, 250); }
+    document.getElementById("learn").onclick = function () { mark("learning"); };
+    document.getElementById("know").onclick = function () { mark("known"); };
+    document.getElementById("back").onclick = function () { go("#/c/" + ci); };
+    document.getElementById("prev").onclick = function () { if (n > 0) go("#/c/" + ci + "/" + (n - 1)); else go("#/c/" + ci); };
+    document.getElementById("next").onclick = advance;
+    if (canSpeak) document.getElementById("say").onclick = function () {
+      try {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(textFor(card).de); u.lang = "de-DE"; u.rate = 0.9;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    };
+  }
+
+  function route() {
+    var h = location.hash.replace(/^#\/?/, "").split("/");
+    if (h[0] === "c" && cats[+h[1]]) {
+      if (h[2] !== undefined) return viewCard(+h[1], +h[2]);
+      return viewCat(+h[1]);
+    }
+    viewHome(); window.scrollTo(0, 0);
+  }
+  document.addEventListener("keydown", function (e) {
+    var card = document.getElementById("card");
+    if (!card || e.target.closest("button, a, input")) return;
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); card.click(); }
+    if (e.key === "ArrowRight") document.getElementById("next").click();
+    if (e.key === "ArrowLeft") document.getElementById("prev").click();
+  });
+  window.addEventListener("hashchange", route);
+  applyTheme();
+  route();
+
+  if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+})();
