@@ -205,7 +205,19 @@
   function sayStatus(msg) { var el = document.getElementById("sayStatus"); if (el) el.textContent = msg; }
   /* Recorded German clips: one audio.bin holds them all. Each tap cuts out its clip and plays it through an
      <audio> element, which iPhones allow even with the silent switch on. */
-  var clip = null, packBuf = null, packLoading = null;
+  var clipUrl = null, playerEl = null, packBuf = null, packLoading = null;
+  /* One shared, page-level <audio> element, and a "playback" audio session, so iPhones use the loudspeaker
+     (not the earpiece) and ignore the silent switch. */
+  function setPlaybackSession() { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {} }
+  function getPlayer() {
+    if (!playerEl) {
+      playerEl = document.createElement("audio");
+      playerEl.setAttribute("playsinline", ""); playerEl.setAttribute("webkit-playsinline", "");
+      playerEl.preload = "auto"; playerEl.style.display = "none";
+      document.body.appendChild(playerEl);
+    }
+    return playerEl;
+  }
   function loadPack() {
     if (packLoading) return packLoading;
     packLoading = fetch("audio.bin").then(function (r) { if (!r.ok) throw new Error("audio"); return r.arrayBuffer(); })
@@ -222,14 +234,17 @@
       return;
     }
     try {
-      try { window.speechSynthesis.cancel(); } catch (e) {}
-      if (clip) { try { clip.pause(); } catch (e) {} }
-      var url = URL.createObjectURL(new Blob([packBuf.slice(entry[0], entry[0] + entry[1])], { type: "audio/mpeg" }));
-      clip = new Audio(url);
-      clip.onplaying = function () { sayStatus("Playing\u2026"); };
-      clip.onended = function () { sayStatus(""); URL.revokeObjectURL(url); };
-      clip.onerror = function () { URL.revokeObjectURL(url); speakWithVoice(text); };
-      var pr = clip.play();
+      setPlaybackSession();
+      try { if (window.speechSynthesis && window.speechSynthesis.speaking) window.speechSynthesis.cancel(); } catch (e) {}
+      var el = getPlayer();
+      try { el.pause(); } catch (e) {}
+      if (clipUrl) { try { URL.revokeObjectURL(clipUrl); } catch (e) {} }
+      clipUrl = URL.createObjectURL(new Blob([packBuf.slice(entry[0], entry[0] + entry[1])], { type: "audio/mpeg" }));
+      el.onplaying = function () { sayStatus("Playing\u2026"); };
+      el.onended = function () { sayStatus(""); };
+      el.onerror = function () { speakWithVoice(text); };
+      el.src = clipUrl;
+      var pr = el.play();
       if (pr && pr.catch) pr.catch(function () { speakWithVoice(text); });
     } catch (e) { speakWithVoice(text); }
   }
@@ -271,6 +286,7 @@
   window.addEventListener("hashchange", route);
   applyTheme();
   route();
+  setPlaybackSession();
   window.addEventListener("load", function () { loadPack(); });
 
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
