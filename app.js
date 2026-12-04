@@ -113,7 +113,7 @@
 
     var html = '<div class="topbar"><button class="back" id="back">← ' + esc(c.name) + '</button><span class="count">' + (n + 1) + ' / ' + c.cards.length + '</span></div>' +
       '<button class="card" id="card" aria-label="Flip card"><div class="face face-front"><span class="lang">English</span><div class="big" id="en"></div><div class="hint">Tap to see the German</div></div>' +
-      '<div class="face face-back"><span class="lang">Deutsch</span><div class="big" id="de"></div><div class="note" id="note" hidden></div></div></button>' +
+      '<div class="face face-back"><span class="lang">Deutsch</span><div class="big" id="de"></div><div class="sayit" id="sayit" hidden></div><div class="note" id="note" hidden></div></div></button>' +
       '<div class="pickers">';
     if (hasPron) {
       html += '<div><h3>Who</h3><div class="chips" id="pron">';
@@ -139,6 +139,15 @@
       var t = textFor(card);
       document.getElementById("en").textContent = t.en;
       document.getElementById("de").textContent = t.de;
+      var pr = window.PRON && window.PRON[t.de], sEl = document.getElementById("sayit");
+      if (pr) {
+        var h = ["CAPITAL letters = the stressed syllable."];
+        if (/kh/.test(pr)) h.push("kh = a breathy hiss from the throat. After i or e it is soft, like the h in \u201chuge\u201d. After a, o or u it is rougher, like \u201cloch\u201d.");
+        if (/ew/.test(pr)) h.push("ew = say \u201cee\u201d with your lips rounded, as if saying \u201coo\u201d.");
+        if (/ur/i.test(pr)) h.push("ur = say \u201cay\u201d with your lips rounded, as if saying \u201coh\u201d. No hard R.");
+        sEl.innerHTML = '<span class="lang">Say it like</span><div class="phon">' + esc(pr) + '</div><div class="hints">' + h.map(esc).join("<br>") + "</div>";
+        sEl.hidden = false;
+      } else { sEl.hidden = true; }
       var noteEl = document.getElementById("note");
       noteEl.textContent = t.note; noteEl.hidden = !t.note;
       if (hasPron) {

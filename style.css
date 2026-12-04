@@ -101,3 +101,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent2); outli
 .nav { display:flex; gap:10px; margin-top:10px; }
 .nav .btn { flex:1; }
 .say { align-self:flex-start; }
+
+.sayit { border-top: 1px solid rgba(255,255,255,.25); padding-top: 10px; }
+.sayit .phon { font-size: 21px; font-weight: 600; letter-spacing: .02em; margin: 2px 0 6px; overflow-wrap: anywhere; }
+.sayit .hints { font-size: 13px; opacity: .8; line-height: 1.4; }
