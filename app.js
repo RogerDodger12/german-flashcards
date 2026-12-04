@@ -109,7 +109,7 @@
     if (!card) return viewCat(ci);
     var hasPron = card.kind === "pattern" && Object.keys(card.p.forms).some(function (k) { return k !== "default"; });
     var hasQ = card.kind === "pattern" && card.p.slots;
-    var canSpeak = "speechSynthesis" in window;
+    var canSpeak = true;
 
     var html = '<div class="topbar"><button class="back" id="back">← ' + esc(c.name) + '</button><span class="count">' + (n + 1) + ' / ' + c.cards.length + '</span></div>' +
       '<button class="card" id="card" aria-label="Flip card"><div class="face face-front"><span class="lang">English</span><div class="big" id="en"></div><div class="hint">Tap to see the German</div></div>' +
@@ -194,8 +194,39 @@
     return null;
   }
   function sayStatus(msg) { var el = document.getElementById("sayStatus"); if (el) el.textContent = msg; }
+  /* Recorded German clips: one audio.bin holds them all. Each tap cuts out its clip and plays it through an
+     <audio> element, which iPhones allow even with the silent switch on. */
+  var clip = null, packBuf = null, packLoading = null;
+  function loadPack() {
+    if (packLoading) return packLoading;
+    packLoading = fetch("audio.bin").then(function (r) { if (!r.ok) throw new Error("audio"); return r.arrayBuffer(); })
+      .then(function (buf) { packBuf = buf; return buf; })
+      .catch(function () { packLoading = null; return null; });
+    return packLoading;
+  }
   function speak(text) {
+    var entry = window.AUDIO_MAP && window.AUDIO_MAP[text];
+    if (!entry) return speakWithVoice(text);
+    if (!packBuf) {
+      sayStatus("Loading the audio\u2026 tap again in a moment.");
+      loadPack().then(function (b) { if (b) sayStatus("Audio is ready. Tap the button again."); else speakWithVoice(text); });
+      return;
+    }
+    try {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      if (clip) { try { clip.pause(); } catch (e) {} }
+      var url = URL.createObjectURL(new Blob([packBuf.slice(entry[0], entry[0] + entry[1])], { type: "audio/mpeg" }));
+      clip = new Audio(url);
+      clip.onplaying = function () { sayStatus("Playing\u2026"); };
+      clip.onended = function () { sayStatus(""); URL.revokeObjectURL(url); };
+      clip.onerror = function () { URL.revokeObjectURL(url); speakWithVoice(text); };
+      var pr = clip.play();
+      if (pr && pr.catch) pr.catch(function () { speakWithVoice(text); });
+    } catch (e) { speakWithVoice(text); }
+  }
+  function speakWithVoice(text) {
     var syn = window.speechSynthesis;
+    if (!syn) { sayStatus("Audio is not available in this browser."); return; }
     try {
       openPlaybackSession();
       var v = germanVoice(), u = new SpeechSynthesisUtterance(text);
@@ -231,6 +262,7 @@
   window.addEventListener("hashchange", route);
   applyTheme();
   route();
+  window.addEventListener("load", function () { loadPack(); });
 
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
