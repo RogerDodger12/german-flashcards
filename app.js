@@ -11,6 +11,8 @@
   var progress = store.get("gf.progress", {});
   var theme = store.get("gf.theme", "forest");
   var pronoun = store.get("gf.pronoun", "I");
+  var SPEEDS = [{ r: 0.6, label: "Slow", x: "0.6\u00d7" }, { r: 0.8, label: "Medium", x: "0.8\u00d7" }, { r: 1, label: "Normal", x: "1\u00d7" }];
+  var rate = +store.get("gf.rate", 1) || 1;
   var qState = {};
   var THEMES = [
     { id: "forest", name: "Forest", color: "#1f5b44", meta: "#1f5b44" },
@@ -128,7 +130,7 @@
       html += "</div></div>";
     }
     html += "</div>";
-    if (canSpeak) html += '<div class="nav"><button class="btn say" id="say">▶ Hear it in German</button></div><div class="small" id="sayStatus" role="status"></div>';
+    if (canSpeak) html += '<div class="nav"><button class="btn say" id="say">▶ Hear it in German</button></div><div class="chips speed" id="speed" role="group" aria-label="Playback speed"></div><div class="small" id="sayStatus" role="status"></div>';
     html += '<div class="actions"><button class="btn learn" id="learn">Still learning</button><button class="btn know" id="know">Known</button></div>' +
       '<div class="nav"><button class="btn" id="prev">← Previous</button><button class="btn" id="next">Next →</button></div>';
     app.innerHTML = html;
@@ -180,7 +182,17 @@
     document.getElementById("back").onclick = function () { go("#/c/" + ci); };
     document.getElementById("prev").onclick = function () { if (n > 0) go("#/c/" + ci + "/" + (n - 1)); else go("#/c/" + ci); };
     document.getElementById("next").onclick = advance;
-    if (canSpeak) document.getElementById("say").onclick = function () { speak(textFor(card).de); };
+    if (canSpeak) {
+      document.getElementById("say").onclick = function () { speak(textFor(card).de); };
+      var spEl = document.getElementById("speed");
+      var drawSpeed = function () {
+        spEl.innerHTML = SPEEDS.map(function (s) { return '<button class="chip" data-r="' + s.r + '" aria-pressed="' + (s.r === rate) + '">' + s.label + "<small>" + s.x + "</small></button>"; }).join("");
+        spEl.querySelectorAll(".chip").forEach(function (b) {
+          b.onclick = function () { rate = +b.dataset.r; store.set("gf.rate", rate); drawSpeed(); speak(textFor(card).de); };
+        });
+      };
+      drawSpeed();
+    }
   }
 
   /* ---------- speech: uses the device's own voices, so it also works offline ---------- */
@@ -243,6 +255,9 @@
       el.onplaying = function () { sayStatus("Playing\u2026"); };
       el.onended = function () { sayStatus(""); };
       el.onerror = function () { speakWithVoice(text); };
+      el.defaultPlaybackRate = rate; el.playbackRate = rate;
+      try { el.preservesPitch = true; el.webkitPreservesPitch = true; } catch (e) {}
+      el.onloadedmetadata = function () { el.playbackRate = rate; };
       el.src = clipUrl;
       var pr = el.play();
       if (pr && pr.catch) pr.catch(function () { speakWithVoice(text); });
@@ -254,7 +269,7 @@
     try {
       openPlaybackSession();
       var v = germanVoice(), u = new SpeechSynthesisUtterance(text);
-      u.lang = "de-DE"; u.rate = 0.9; u.volume = 1;
+      u.lang = "de-DE"; u.rate = 0.9 * rate; u.volume = 1;
       if (v) u.voice = v;
       u.onstart = function () { sayStatus("Playing\u2026"); };
       u.onend = function () { sayStatus(""); closePlaybackSession(); };
