@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION whenever any app file or the deck changes.
-var VERSION = "german-flashcards-v2";
+var VERSION = "german-flashcards-v3";
 var FILES = ["./", "index.html", "style.css", "app.js", "deck.js", "manifest.webmanifest", "icon.svg"];
 
 self.addEventListener("install", function (e) {
