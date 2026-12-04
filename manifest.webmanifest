@@ -1,6 +1,6 @@
 {
-  "name": "Sag's auf Deutsch",
-  "short_name": "Auf Deutsch",
+  "name": "English to German Flashcards",
+  "short_name": "German Cards",
   "description": "English to German travel phrase flashcards that work offline.",
   "start_url": "./",
   "scope": "./",

@@ -62,7 +62,7 @@
   function viewHome() {
     var total = 0, got = 0;
     cats.forEach(function (c) { total += c.cards.length; got += known(c); });
-    var html = '<h1>Sag’s auf Deutsch</h1><p class="sub">English to German phrases for travel and everyday conversation.</p>' +
+    var html = '<h1>English to German Flashcards</h1><p class="sub">English to German phrases for travel and everyday conversation.</p>' +
       '<div class="overall"><div class="bar"><i style="width:' + (total ? got / total * 100 : 0) + '%"></i></div>' +
       '<div class="small">' + got + ' of ' + total + ' marked known</div></div>' +
       '<h2>Categories</h2><ul class="cats" style="margin-top:12px">';
