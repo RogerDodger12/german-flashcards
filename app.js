@@ -97,7 +97,7 @@
       var t = textFor(card);
       var tag = card.kind === "pattern" ? (card.p.slots ? "pronoun + number" : (effKey(card) === "default" ? "number" : "pronoun")) : "";
       html += '<li><button class="item" data-i="' + i + '"><span class="dot ' + status(card) + '" title="' + (status(card) || "new") + '"></span>' +
-        '<span class="txt">' + esc(t.en) + '</span>' + (tag ? '<span class="tag">' + tag + '</span>' : "") + '</button></li>';
+        '<span class="txt">' + esc(card.kind === "pattern" && card.p.verb ? card.p.verb + " \u2014 " + card.p.note.split("\n")[0].split(": ")[1] : t.en) + '</span>' + (tag ? '<span class="tag">' + tag + '</span>' : "") + '</button></li>';
     });
     html += "</ul>";
     app.innerHTML = html;

@@ -80,7 +80,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent2); outli
 .lang { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity:.7; font-weight:700; }
 .big { font-size: 28px; line-height: 1.2; overflow-wrap: anywhere; }
 .hint { font-size: 14px; opacity:.65; margin-top: 6px; }
-.note { font-size: 15px; opacity:.9; border-top: 1px solid currentColor; border-top-color: color-mix(in srgb, currentColor 30%, transparent); padding-top: 10px; }
+.note { white-space: pre-line; font-size: 15px; opacity:.9; border-top: 1px solid currentColor; border-top-color: color-mix(in srgb, currentColor 30%, transparent); padding-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .face { transition: none; } }
 
 .pickers { margin-top: 16px; display:flex; flex-direction:column; gap:12px; }
