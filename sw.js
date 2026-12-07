@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION whenever any app file, the deck or the audio changes.
-var VERSION = "german-flashcards-v11";
+var VERSION = "german-flashcards-v12";
 var FILES = ["./", "index.html", "style.css", "app.js", "deck.js", "audio_map.js", "pron.js", "audio.bin", "manifest.webmanifest", "icon.svg"];
 
 self.addEventListener("install", function (e) {
