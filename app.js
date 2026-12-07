@@ -91,7 +91,7 @@
   }
 
   var SOUNDS = [
-    ["ä", "Käse, spät", "Like the \u201ce\u201d in \u201cbed\u201d (longer in spät). Shown as eh or air."],
+    ["ä", "Käse, spät", "Like the \u201ce\u201d in \u201cbed\u201d. Held longer, it is close to \u201cay\u201d. Shown as eh, ay or air (air only before an R)."],
     ["ö", "schön, möchte", "Say \u201ceh\u201d with your lips rounded. Shown as euh. No R sound."],
     ["ü", "für, fünf", "Say \u201cee\u201d with your lips rounded. Shown as ew."],
     ["ch after e, i, ä, ö, ü", "ich, nicht", "A soft hiss, like the h in \u201chuge\u201d. Shown as kh."],
