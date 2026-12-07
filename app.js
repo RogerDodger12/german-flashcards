@@ -136,6 +136,17 @@
     window.scrollTo(0, 0);
   }
 
+  var GENDER = { der: ["m", "masculine"], die: ["f", "feminine"], das: ["n", "neuter"] };
+  function showGerman(t) {
+    var el = document.getElementById("de"), m = /^(der|die|das) (\S.*)$/.exec(t.de);
+    var isNoun = m && !/[.?!,]/.test(t.de) && /^[A-ZÄÖÜ]/.test(m[2]);
+    if (!isNoun) { el.textContent = t.de; return; }
+    var g = GENDER[m[1]], plural = /plural only/i.test(t.note || "");
+    var cls = plural ? "p" : g[0], label = plural ? "plural" : g[1];
+    el.innerHTML = '<span class="art art-' + cls + '" title="' + label + '">' + esc(m[1]) + '</span> ' + esc(m[2]) +
+      '<span class="gword">' + label + '</span>';
+  }
+
   function viewCard(ci, n) {
     var c = cats[ci], card = c.cards[n];
     if (!card) return viewCat(ci);
@@ -170,7 +181,7 @@
     function update() {
       var t = textFor(card);
       document.getElementById("en").textContent = t.en;
-      document.getElementById("de").textContent = t.de;
+      showGerman(t);
       var pr = window.PRON && window.PRON[t.de], sEl = document.getElementById("sayit");
       if (pr) {
         var h = ["CAPITAL letters = the stressed syllable."];
