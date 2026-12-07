@@ -118,3 +118,5 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent2); outli
 .art-n { color:#1c7f46; }
 .art-p { color:#5b6270; }
 .gword { display:block; margin-top:6px; font-family: system-ui, sans-serif; font-size:13px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; opacity:.85; }
+.gleg { display:flex; align-items:center; gap:6px; margin-top:10px; font-family: system-ui, sans-serif; font-size:12px; font-weight:500; opacity:.9; }
+.gleg .art { font-size:12px; padding:0 6px; border-bottom-width:3px; }

@@ -136,15 +136,42 @@
     window.scrollTo(0, 0);
   }
 
-  var GENDER = { der: ["m", "masculine"], die: ["f", "feminine"], das: ["n", "neuter"] };
+  // Nouns found in the deck and their gender: m = der, f = die, n = das, p = plural only
+  var NOUNS = {"WLAN-Passwort":"m","Abend":"m","Affe":"m","Anwalt":"m","Apfel":"m","Apfelsaft":"m","April":"m","Arm":"m","Arzt":"m","Aufzug":"m","August":"m","Badeanzug":"m","Bahnhof":"m","Balkon":"m","Bauch":"m","Bauer":"m","Baum":"m","Berg":"m","Berge":"m","Beinbruch":"m","Bär":"m","Boden":"m","Brei":"m","Bruder":"m","Brokkoli":"m","Bus":"m","Dank":"m","Daumen":"m","Dezember":"m","Dienstag":"m","Donnerstag":"m","Durst":"m","Eimern":"m","Elefant":"m","Fahrer":"m","Februar":"m","Fernseher":"m","Feuerwehrmann":"m","Finger":"m","Fisch":"m","Flug":"m","Flughafen":"m","Fluss":"m","Freitag":"m","Freund":"m","Fuchs":"m","Fuß":"m","Garten":"m","Geldbeutel":"m","Gott":"m","Gürtel":"m","Hals":"m","Handschuh":"m","Herd":"m","Himmel":"m","Hund":"m","Hunger":"m","Hut":"m","Hügel":"m","Ingenieur":"m","Januar":"m","Juli":"m","Juni":"m","Kaffee":"m","Kakao":"m","Keller":"m","Kellner":"m","Knoblauch":"m","Koch":"m","Kohl":"m","Kontakt":"m","Kopf":"m","Kopfsalat":"m","Krankenwagen":"m","Kuchen":"m","Kühlschrank":"m","Künstler":"m","Kürbis":"m","Lachs":"m","Lastwagen":"m","Lehrer":"m","Löwe":"m","Mai":"m","Mais":"m","Mantel":"m","Markt":"m","Mechaniker":"m","Meister":"m","Mittwoch":"m","Monat":"m","Mond":"m","Montag":"m","Morgen":"m","Mund":"m","Nachbars":"m","Nachmittag":"m","Nagel":"m","Nebel":"m","November":"m","Oktober":"m","Onkel":"m","Park":"m","Passwort":"m","Pfeffer":"m","Pfirsich":"m","Pilot":"m","Pilz":"m","Platz":"m","Polizist":"m","Pullover":"m","Regen":"m","Reis":"m","Reisepass":"m","Rettich":"m","Rock":"m","Rotwein":"m","Rücken":"m","Sack":"m","Saft":"m","Salat":"m","Samstag":"m","Schal":"m","Schinken":"m","Schlüssel":"m","Schnee":"m","Schrank":"m","Schreibtisch":"m","Schuh":"m","Sekt":"m","September":"m","Sessel":"m","Sinn":"m","Sohn":"m","Sonnenschein":"m","Sonntag":"m","Spargel":"m","Spaß":"m","Spiegel":"m","Spinat":"m","Stau":"m","Stern":"m","Stiefel":"m","Strand":"m","Student":"m","Stuhl":"m","Supermarkt":"m","Tag":"m","Tee":"m","Teppich":"m","Tisch":"m","Urlaub":"m","Vater":"m","Vogel":"m","Vorhang":"m","Wald":"m","Weg":"m","Wein":"m","Weißwein":"m","Wille":"m","Wind":"m","Wolf":"m","Wurm":"m","Zahn":"m","Zucker":"m","Zug":"m","März":"m","Blumenkohl":"m","Appetit":"m","Million":"f","Maus":"f","U-Bahn":"f","Ananas":"f","Apotheke":"f","Aprikose":"f","Badewanne":"f","Bahn":"f","Bank":"f","Banane":"f","Bettdecke":"f","Birne":"f","Blaubeere":"f","Blume":"f","Brille":"f","Brust":"f","Brücke":"f","Bushaltestelle":"f","Butter":"f","Bäckerei":"f","Cola":"f","Cousine":"f","Cousin":"f","Ehemann":"f","Großvater":"f","Kleiderschrank":"f","Käse":"f","See":"f","Decke":"f","Dusche":"f","Ehefrau":"f","Einladung":"f","Entschuldigung":"f","Erdbeere":"f","Fahrkarte":"f","Fahrkarten":"f","Familie":"f","Fähre":"f","Frau":"f","Freundin":"f","Garage":"f","Größe":"f","Gurke":"f","Gesundheit":"f","Großmutter":"f","Hand":"f","Haltestelle":"f","Hilfe":"f","Himbeere":"f","Hose":"f","Jacke":"f","Karotte":"f","Karte":"f","Kartoffel":"f","Katze":"f","Kirche":"f","Kirsche":"f","Kirschen":"f","Klappe":"f","Klemme":"f","Klimaanlage":"f","Kiwi":"f","Kokosnuss":"f","Kohlensäure":"f","Krankenschwester":"f","Kuh":"f","Küche":"f","Lampe":"f","Limette":"f","Limonade":"f","Mango":"f","Melone":"f","Metzgerei":"f","Milch":"f","Mutter":"f","Mütze":"f","Nacht":"f","Nase":"f","Nüsse":"f","Orange":"f","Paprika":"f","Person":"f","Personen":"f","Pflaume":"f","Pizza":"f","Polizei":"f","Polizeiwache":"f","Post":"f","Rechnung":"f","Reise":"f","Reservierung":"f","Ruhe":"f","Schule":"f","Schulter":"f","Schwester":"f","Socke":"f","Sonne":"f","Speisekarte":"f","Stadt":"f","Straße":"f","Straßenbahn":"f","Stunde":"f","Suppe":"f","Taten":"f","Tankstelle":"f","Tante":"f","Tochter":"f","Toilette":"f","Tomate":"f","Tomaten":"f","Treppe":"f","Tür":"f","Unterwäsche":"f","Wand":"f","Wassermelone":"f","Weintraube":"f","Wolke":"f","Woche":"f","Wurst":"f","Zeit":"f","Ziege":"f","Zitrone":"f","Zucchini":"f","Zwiebel":"f","Übung":"f","Sitten":"f","Ente":"f","Pferd":"n","T-Shirt":"n","Auge":"n","Augen":"n","Auto":"n","Baby":"n","Badezimmer":"n","Bein":"n","Bett":"n","Betten":"n","Bier":"n","Boot":"n","Brot":"n","Café":"n","Dach":"n","Dorf":"n","Dörfer":"n","Ei":"n","Eis":"n","Fahrrad":"n","Fenster":"n","Fleisch":"n","Flugzeug":"n","Foto":"n","Frühstück":"n","Gepäck":"n","Gesicht":"n","Gewitter":"n","Glas":"n","Gleis":"n","Haar":"n","Haus":"n","Hemd":"n","Herz":"n","Hotel":"n","Huhn":"n","Hähnchen":"n","Jahr":"n","Jubeljahre":"n","Kaninchen":"n","Kind":"n","Kinderspiel":"n","Kissen":"n","Kleid":"n","Knie":"n","Krankenhaus":"n","Länder":"n","Leben":"n","Meer":"n","Mineralwasser":"n","Motorrad":"n","Museum":"n","Ohr":"n","Problem":"n","Regal":"n","Reh":"n","Restaurant":"n","Rindfleisch":"n","Salz":"n","Schaf":"n","Schiff":"n","Schlafzimmer":"n","Schloss":"n","Schnitzel":"n","Schwein":"n","Schweinefleisch":"n","Shirt":"n","Sofa":"n","Stadtzentrum":"n","Taxi":"n","Wasser":"n","Wetter":"n","Wiedersehen":"n","Wochenende":"n","Wohnzimmer":"n","Worte":"n","Zimmer":"n","Eltern":"p","Nudeln":"p","Erbsen":"p","Bohnen":"p","Jeans":"p"};
+  var GLABEL = { m: "masculine", f: "feminine", n: "neuter", p: "plural" };
+  var DET = {};
+  "der die das den dem des ein eine einen einem einer eines kein keine keinen keinem keiner mein meine meinen meinem meiner unser unsere unseren".split(" ").forEach(function (w) { DET[w] = 1; });
+  function colorize(text) {
+    var re = /([A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df\u00e9]+(?:-[A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df\u00e9]+)*)|([^A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df\u00e9]+)/g;
+    var parts = [], m;
+    while ((m = re.exec(text))) parts.push({ w: m[1] || null, s: m[2] || m[1] });
+    var chips = [], i;
+    for (i = 0; i < parts.length; i++) {
+      var w = parts[i].w;
+      if (w && Object.prototype.hasOwnProperty.call(NOUNS, w)) {
+        var start = i;
+        if (i >= 2 && parts[i - 1].s === " " && parts[i - 2].w && DET[parts[i - 2].w.toLowerCase()]) start = i - 2;
+        chips.push({ a: start, b: i, g: NOUNS[w] });
+      }
+    }
+    if (!chips.length) return null;
+    var out = "", p = 0;
+    chips.forEach(function (c) {
+      for (; p < c.a; p++) out += esc(parts[p].s);
+      var txt = ""; for (var k = c.a; k <= c.b; k++) txt += parts[k].s;
+      out += '<span class="art art-' + c.g + '" title="' + GLABEL[c.g] + '">' + esc(txt) + "</span>";
+      p = c.b + 1;
+    });
+    for (; p < parts.length; p++) out += esc(parts[p].s);
+    var single = chips.length === 1 && parts.slice(0, chips[0].a).length === 0 && parts.slice(chips[0].b + 1).every(function (x) { return !x.w; });
+    return { html: out, single: single, g: chips[0].g };
+  }
   function showGerman(t) {
-    var el = document.getElementById("de"), m = /^(der|die|das) (\S.*)$/.exec(t.de);
-    var isNoun = m && !/[.?!,]/.test(t.de) && /^[A-ZÄÖÜ]/.test(m[2]);
-    if (!isNoun) { el.textContent = t.de; return; }
-    var g = GENDER[m[1]], plural = /plural only/i.test(t.note || "");
-    var cls = plural ? "p" : g[0], label = plural ? "plural" : g[1];
-    el.innerHTML = '<span class="art art-' + cls + '" title="' + label + '">' + esc(m[1]) + '</span> ' + esc(m[2]) +
-      '<span class="gword">' + label + '</span>';
+    var el = document.getElementById("de"), r = colorize(t.de);
+    if (!r) { el.textContent = t.de; return; }
+    el.innerHTML = r.html + (r.single
+      ? '<span class="gword">' + GLABEL[r.g] + '</span>'
+      : '<span class="gleg"><span class="art art-m">der</span><span class="art art-f">die</span><span class="art art-n">das</span> noun colors</span>');
   }
 
   function viewCard(ci, n) {
