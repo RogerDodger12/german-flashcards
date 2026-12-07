@@ -74,19 +74,49 @@
         '<span class="meta">' + c.cards.length + ' cards · ' + k + ' known</span>' +
         '<span class="bar"><i style="width:' + (c.cards.length ? k / c.cards.length * 100 : 0) + '%"></i></span></button></li>';
     });
-    html += '</ul><div class="themes"><div class="small">Color scheme</div><div class="row">';
+    html += '</ul><button class="cat" id="sounds" style="margin-top:12px;width:100%"><span class="name">German sounds</span><span class="meta">How ä, ö, ü, ch and other letters sound</span></button><div class="themes"><div class="small">Color scheme</div><div class="row">';
     THEMES.forEach(function (t) {
       html += '<button class="swatch" data-theme="' + t.id + '" aria-pressed="' + (t.id === theme) + '"><i style="background:' + t.color + '"></i>' + t.name + '</button>';
     });
     html += '</div><button class="linkbtn" id="reset">Reset my progress</button></div>';
     app.innerHTML = html;
-    app.querySelectorAll(".cat").forEach(function (b) { b.onclick = function () { go("#/c/" + b.dataset.cat); }; });
+    app.querySelectorAll(".cat[data-cat]").forEach(function (b) { b.onclick = function () { go("#/c/" + b.dataset.cat); }; });
+    document.getElementById("sounds").onclick = function () { go("#/sounds"); };
     app.querySelectorAll(".swatch").forEach(function (b) {
       b.onclick = function () { theme = b.dataset.theme; store.set("gf.theme", theme); applyTheme(); viewHome(); };
     });
     document.getElementById("reset").onclick = function () {
       if (window.confirm("Clear all known / still-learning marks?")) { progress = {}; store.set("gf.progress", progress); viewHome(); }
     };
+  }
+
+  var SOUNDS = [
+    ["ä", "Käse, spät", "Like the \u201ce\u201d in \u201cbed\u201d (longer in spät). Shown as eh or air."],
+    ["ö", "schön, möchte", "Say \u201ceh\u201d with your lips rounded. Shown as euh. No R sound."],
+    ["ü", "für, fünf", "Say \u201cee\u201d with your lips rounded. Shown as ew."],
+    ["ch after e, i, ä, ö, ü", "ich, nicht", "A soft hiss, like the h in \u201chuge\u201d. Shown as kh."],
+    ["ch after a, o, u", "Buch, machen", "A rougher sound from farther back, like \u201cloch\u201d. Shown as kh."],
+    ["z", "Zeit, zehn", "Always \u201cts\u201d, as in \u201ccats\u201d."],
+    ["w", "Wasser, Wein", "Sounds like English V."],
+    ["v", "viel, Vater", "Usually sounds like English F."],
+    ["s before a vowel", "sehr, Sonne", "Sounds like English Z."],
+    ["sch, st/sp at the start", "Schule, Stadt, spät", "sh, sht and shp."],
+    ["ei", "mein, nein", "Like the word \u201ceye\u201d."],
+    ["ie", "Bier, Liebe", "Like \u201cee\u201d."],
+    ["eu, äu", "Deutsch, Häuser", "Like \u201coy\u201d in \u201cboy\u201d."],
+    ["au", "Haus, Frau", "Like \u201cow\u201d in \u201ccow\u201d."],
+    ["ß", "heiß, Straße", "A sharp \u201cs\u201d."],
+    ["r", "rot, fahren", "Made in the throat, not with the tongue. At the end of a word it is almost just \u201cuh\u201d."]
+  ];
+  function viewSounds() {
+    var html = '<div class="topbar"><button class="back" id="home">\u2190 Categories</button></div><h2>German sounds</h2>' +
+      '<p class="small">Tap the speaker on any card to hear it. These are the sounds that trip up English speakers most.</p><ul class="list sounds">';
+    SOUNDS.forEach(function (s) {
+      html += '<li class="item sound"><span class="txt"><b>' + esc(s[0]) + '</b> <span class="small">' + esc(s[1]) + '</span><br>' + esc(s[2]) + '</span></li>';
+    });
+    app.innerHTML = html + "</ul>";
+    document.getElementById("home").onclick = function () { go("#/"); };
+    window.scrollTo(0, 0);
   }
 
   function viewCat(ci) {
@@ -146,7 +176,7 @@
         var h = ["CAPITAL letters = the stressed syllable."];
         if (/kh/.test(pr)) h.push("kh = a breathy hiss from the throat. After i or e it is soft, like the h in \u201chuge\u201d. After a, o or u it is rougher, like \u201cloch\u201d.");
         if (/ew/.test(pr)) h.push("ew = say \u201cee\u201d with your lips rounded, as if saying \u201coo\u201d.");
-        if (/ur/i.test(pr)) h.push("ur = say \u201cay\u201d with your lips rounded, as if saying \u201coh\u201d. No hard R.");
+        if (/euh/i.test(pr)) h.push("euh = say \u201ceh\u201d with your lips rounded, as if saying \u201coh\u201d. No R sound.");
         sEl.innerHTML = '<span class="lang">Say it like</span><div class="phon">' + esc(pr) + '</div><div class="hints">' + h.map(esc).join("<br>") + "</div>";
         sEl.hidden = false;
       } else { sEl.hidden = true; }
@@ -285,6 +315,7 @@
 
   function route() {
     var h = location.hash.replace(/^#\/?/, "").split("/");
+    if (h[0] === "sounds") return viewSounds();
     if (h[0] === "c" && cats[+h[1]]) {
       if (h[2] !== undefined) return viewCard(+h[1], +h[2]);
       return viewCat(+h[1]);
