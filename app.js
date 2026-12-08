@@ -122,13 +122,13 @@
     cats.forEach(function (c) { total += c.cards.length; got += known(c); });
     var html = '<h1>English to German Flashcards</h1><p class="sub">English to German phrases for travel and everyday conversation.</p>' +
       '<div class="overall"><div class="bar"><i style="width:' + (total ? got / total * 100 : 0) + '%"></i></div>' +
-      '<div class="small">' + got + ' of ' + total + ' marked known</div></div>' +
+      '<div class="small">' + got + ' of ' + total + ' cards marked Got it</div></div>' +
       '<input id="q" class="search" type="search" placeholder="Search English or German" style="display:block;width:100%;box-sizing:border-box;font-size:16px;-webkit-appearance:none;appearance:none" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search"><div id="results"></div>' +
       '<div id="catsbox"><h2>Categories</h2><ul class="cats" style="margin-top:12px">';
     cats.forEach(function (c, i) {
       var k = known(c);
-      html += '<li><button class="cat" data-cat="' + i + '"><span class="name">' + esc(c.name) + '</span>' +
-        '<span class="meta">' + c.cards.length + ' cards · ' + k + ' known</span>' +
+      html += '<li><button class="cat" data-cat="' + i + '"><span class="name">' + esc(c.name) + (c.cards.length && k === c.cards.length ? ' <span class="done-star" title="All cards marked Got it">\u2605</span>' : '') + '</span>' +
+        '<span class="meta">' + c.cards.length + ' cards · ' + k + ' got it</span>' +
         '<span class="bar"><i style="width:' + (c.cards.length ? k / c.cards.length * 100 : 0) + '%"></i></span></button></li>';
     });
     html += '</ul><button class="cat" id="sounds" style="margin-top:12px;width:100%"><span class="name">German sounds</span><span class="meta">How ä, ö, ü, ch and other letters sound</span></button></div><div class="themes"><div class="small">Color scheme</div><div class="row">';
@@ -149,7 +149,7 @@
       b.onclick = function () { theme = b.dataset.theme; store.set("gf.theme", theme); applyTheme(); viewHome(); };
     });
     document.getElementById("reset").onclick = function () {
-      if (window.confirm("Clear all known / still-learning marks?")) { progress = {}; store.set("gf.progress", progress); viewHome(); }
+      if (window.confirm("Clear all Got it / Still learning marks?")) { progress = {}; store.set("gf.progress", progress); viewHome(); }
     };
   }
 
@@ -185,7 +185,7 @@
   function viewCat(ci) {
     fromSearch = null;
     var c = cats[ci];
-    var html = '<div class="topbar"><button class="back" id="home">← Categories</button><span class="count">' + known(c) + ' / ' + c.cards.length + ' known</span></div>' +
+    var html = '<div class="topbar"><button class="back" id="home">← Categories</button><span class="count">' + known(c) + ' / ' + c.cards.length + ' got it</span></div>' +
       '<h2>' + esc(c.name) + '</h2><ul class="list">';
     c.cards.forEach(function (card, i) {
       var t = textFor(card);
@@ -238,6 +238,29 @@
       : '<span class="gleg"><span class="art art-m">der</span><span class="art art-f">die</span><span class="art art-n">das</span> noun colors</span>');
   }
 
+  function celebrate(name, all, done) {
+    var colors = ["#f5b301", "#e8695f", "#19c3b1", "#8e5ad7", "#ffd23f", "#4caf6a"], stars = "";
+    for (var i = 0; i < (all ? 90 : 28); i++) {
+      stars += '<i class="star" style="--x:' + Math.round(Math.random() * 100) + '%;--s:' + (16 + Math.round(Math.random() * 26)) + 'px;--d:' + (2.6 + Math.random() * 2.2).toFixed(2) + 's;--l:' + (Math.random() * 1.2).toFixed(2) + 's;--c:' + colors[i % colors.length] + '">\u2605</i>';
+    }
+    if (all) {
+      for (var j = 0; j < 80; j++) {
+        stars += '<i class="conf" style="--x:' + Math.round(Math.random() * 100) + '%;--d:' + (3 + Math.random() * 3).toFixed(2) + 's;--l:' + (Math.random() * 2.5).toFixed(2) + 's;--c:' + colors[j % colors.length] + ';--w:' + (6 + Math.round(Math.random() * 8)) + 'px"></i>';
+      }
+    }
+    var el = document.createElement("div");
+    el.className = "party" + (all ? " finale" : ""); el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Category complete");
+    el.innerHTML = stars + '<div class="panel"><div class="bigstar">\u2605</div><h2>' + (all ? "You did it!" : "All done!") + '</h2>' +
+      '<p>' + (all ? "Every single card in the app is marked Got it. Congratulations!" : "You got every card in \u201c" + esc(name) + "\u201d.") + '</p><button class="btn" id="partyok">Continue</button></div>';
+    document.body.appendChild(el);
+    var closed = false;
+    function close() { if (closed) return; closed = true; el.remove(); done(); }
+    el.querySelector("#partyok").onclick = close;
+    el.onclick = function (e) { if (e.target === el) close(); };
+    setTimeout(close, all ? 25000 : 9000);
+    el.querySelector("#partyok").focus();
+  }
+
   function viewCard(ci, n) {
     var c = cats[ci], card = c.cards[n];
     if (!card) return viewCat(ci);
@@ -263,7 +286,7 @@
     }
     html += "</div>";
     if (canSpeak) html += '<div class="nav"><button class="btn say" id="say">▶ Hear it in German</button></div><div class="chips speed" id="speed" role="group" aria-label="Playback speed"></div><div class="small" id="sayStatus" role="status"></div>';
-    html += '<div class="actions"><button class="btn learn" id="learn">Still learning</button><button class="btn know" id="know">Known</button></div>' +
+    html += '<div class="actions"><button class="btn learn" id="learn">Still learning</button><button class="btn know" id="know">Got it</button></div>' +
       '<div class="nav"><button class="btn" id="prev">← Previous</button><button class="btn" id="next">Next →</button></div>';
     app.innerHTML = html;
     window.scrollTo(0, 0);
@@ -308,7 +331,13 @@
       b.onclick = function () { qState[card.id] = +b.dataset.i; update(); };
     });
     function advance() { if (n + 1 < c.cards.length) go("#/c/" + ci + "/" + (n + 1)); else go("#/c/" + ci); }
-    function mark(s) { setStatus(card, s); update(); if (status(card)) setTimeout(advance, 250); }
+    function mark(s) {
+      setStatus(card, s); update();
+      if (s === "known" && status(card) === "known" && known(c) === c.cards.length) {
+        var all = cats.every(function (x) { return known(x) === x.cards.length; });
+        setTimeout(function () { celebrate(c.name, all, function () { go("#/c/" + ci); }); }, 250);
+      } else if (status(card)) setTimeout(advance, 250);
+    }
     document.getElementById("learn").onclick = function () { mark("learning"); };
     document.getElementById("know").onclick = function () { mark("known"); };
     document.getElementById("back").onclick = function () { go(fromSearch ? "#/" : "#/c/" + ci); };

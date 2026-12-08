@@ -127,3 +127,28 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent2); outli
 
 /* no double-tap zoom on taps; pinch zoom still works */
 html, body, button, input, a, .card { touch-action: manipulation; }
+
+/* completion celebration */
+.done-star { color:#f5b301; }
+.party { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.45); overflow:hidden; }
+.party .panel { position:relative; z-index:2; max-width:320px; margin:20px; padding:26px 24px; text-align:center; border-radius:22px; background:var(--surface); color:var(--ink); box-shadow:0 20px 50px rgba(0,0,0,.35); animation: pop .45s cubic-bezier(.2,1.4,.4,1) both; }
+.party .panel h2 { margin:6px 0 4px; }
+.party .panel p { margin:0 0 16px; color:var(--muted); }
+.party .bigstar { font-size:64px; line-height:1; color:#f5b301; animation: spin 1.2s ease-out both; }
+.party .btn { width:100%; background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+.party .star { position:absolute; left:var(--x); bottom:-8%; font-size:var(--s); color:var(--c); font-style:normal; opacity:0; animation: rise var(--d) ease-out var(--l) both; z-index:1; }
+@keyframes rise { 0% { transform: translateY(0) rotate(0deg); opacity:0; } 12% { opacity:1; } 100% { transform: translateY(-115vh) rotate(420deg); opacity:0; } }
+@keyframes pop { 0% { transform: scale(.6); opacity:0; } 100% { transform: scale(1); opacity:1; } }
+@keyframes spin { 0% { transform: rotate(-200deg) scale(.2); } 100% { transform: rotate(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .party .star { animation: none; opacity:.9; bottom:auto; top:calc(10% + var(--l) * 60%); } .party .panel, .party .bigstar { animation: none; } }
+
+/* the big finale: every card in the app is Got it */
+.party.finale { background: radial-gradient(circle at 50% 45%, rgba(245,179,1,.45), rgba(0,0,0,.6) 70%); }
+.party.finale .panel { max-width:360px; padding:34px 26px; border:3px solid #f5b301; animation: pop .6s cubic-bezier(.2,1.5,.4,1) both, glow 1.6s ease-in-out .6s infinite alternate; }
+.party.finale .bigstar { font-size:110px; }
+.party.finale .panel h2 { font-size:38px; }
+.party.finale .star { animation-iteration-count: 3; }
+.party .conf { position:absolute; top:-6%; left:var(--x); width:var(--w); height:calc(var(--w) * 1.8); background:var(--c); opacity:0; border-radius:2px; animation: fall var(--d) linear var(--l) infinite; z-index:1; }
+@keyframes fall { 0% { transform: translateY(0) rotate(0deg); opacity:0; } 8% { opacity:1; } 100% { transform: translateY(112vh) rotate(720deg); opacity:1; } }
+@keyframes glow { from { box-shadow:0 20px 50px rgba(0,0,0,.35), 0 0 0 0 rgba(245,179,1,.0); } to { box-shadow:0 20px 50px rgba(0,0,0,.35), 0 0 40px 10px rgba(245,179,1,.65); } }
+@media (prefers-reduced-motion: reduce) { .party .conf { animation:none; opacity:.9; top:calc(8% + var(--l) * 30%); } .party.finale .panel { animation:none; } }
