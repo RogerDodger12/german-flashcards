@@ -61,20 +61,77 @@
   /* ---------- views ---------- */
   function go(h) { location.hash = h; }
 
+  /* ---------- search ---------- */
+  var searchIndex = null, fromSearch = null;
+  function norm(s) { return String(s).toLowerCase().replace(/\u00df/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function norm2(s) { return String(s).toLowerCase().replace(/\u00e4/g, "ae").replace(/\u00f6/g, "oe").replace(/\u00fc/g, "ue").replace(/\u00df/g, "ss"); }
+  function rowLabel(card) {
+    var t = textFor(card);
+    return card.kind === "pattern" && card.p.category === "Verbs" && card.p.verb ? card.p.verb + " \u2014 " + card.p.note.split("\n")[0].split(": ")[1] : t.en;
+  }
+  function buildIndex() {
+    searchIndex = [];
+    cats.forEach(function (c, ci) {
+      c.cards.forEach(function (card, n) {
+        var parts = [];
+        if (card.kind === "fixed") parts.push(card.f.english, card.f.german, card.f.note || "");
+        else {
+          Object.keys(card.p.forms).forEach(function (k) { parts.push(card.p.forms[k].en, card.p.forms[k].de); });
+          parts.push(card.p.note || "", card.p.verb || "");
+        }
+        var raw = parts.join(" ").replace(/\{q\}/g, " ");
+        searchIndex.push({ ci: ci, n: n, card: card, hay: norm(raw) + " " + norm2(raw), cat: c.name });
+      });
+    });
+  }
+  function runSearch(q) {
+    if (!searchIndex) buildIndex();
+    var words = norm(q).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    var out = [];
+    searchIndex.forEach(function (e, idx) {
+      var score = 0;
+      for (var i = 0; i < words.length; i++) {
+        var p = e.hay.indexOf(words[i]);
+        if (p < 0) return;
+        if (p === 0 || e.hay.charAt(p - 1) === " ") score += 2;
+      }
+      out.push({ e: e, score: score, idx: idx });
+    });
+    out.sort(function (a, b) { return b.score - a.score || a.idx - b.idx; });
+    return out.map(function (x) { return x.e; });
+  }
+  function drawResults(q) {
+    var box = document.getElementById("results"), catsBox = document.getElementById("catsbox");
+    if (!q.trim()) { box.innerHTML = ""; catsBox.hidden = false; return; }
+    catsBox.hidden = true;
+    var res = runSearch(q), shown = res.slice(0, 60);
+    if (!res.length) { box.innerHTML = '<p class="small">No matches. Try a shorter word, or the English or German spelling.</p>'; return; }
+    var html = '<p class="small">' + res.length + (res.length === 1 ? " match" : " matches") + (res.length > 60 ? " (showing the first 60)" : "") + '</p><ul class="list">';
+    shown.forEach(function (e) {
+      var t = textFor(e.card);
+      html += '<li><button class="item" data-ci="' + e.ci + '" data-n="' + e.n + '"><span class="dot ' + status(e.card) + '"></span>' +
+        '<span class="txt">' + esc(rowLabel(e.card)) + '<br><span class="small">' + esc(t.de) + '</span></span><span class="tag">' + esc(e.cat) + '</span></button></li>';
+    });
+    box.innerHTML = html + "</ul>";
+    box.querySelectorAll(".item").forEach(function (b) { b.onclick = function () { fromSearch = { q: q, y: window.scrollY }; go("#/c/" + b.dataset.ci + "/" + b.dataset.n); }; });
+  }
+
   function viewHome() {
     var total = 0, got = 0;
     cats.forEach(function (c) { total += c.cards.length; got += known(c); });
     var html = '<h1>English to German Flashcards</h1><p class="sub">English to German phrases for travel and everyday conversation.</p>' +
       '<div class="overall"><div class="bar"><i style="width:' + (total ? got / total * 100 : 0) + '%"></i></div>' +
       '<div class="small">' + got + ' of ' + total + ' marked known</div></div>' +
-      '<h2>Categories</h2><ul class="cats" style="margin-top:12px">';
+      '<input id="q" class="search" type="search" placeholder="Search words and phrases (English or German)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search"><div id="results"></div>' +
+      '<div id="catsbox"><h2>Categories</h2><ul class="cats" style="margin-top:12px">';
     cats.forEach(function (c, i) {
       var k = known(c);
       html += '<li><button class="cat" data-cat="' + i + '"><span class="name">' + esc(c.name) + '</span>' +
         '<span class="meta">' + c.cards.length + ' cards · ' + k + ' known</span>' +
         '<span class="bar"><i style="width:' + (c.cards.length ? k / c.cards.length * 100 : 0) + '%"></i></span></button></li>';
     });
-    html += '</ul><button class="cat" id="sounds" style="margin-top:12px;width:100%"><span class="name">German sounds</span><span class="meta">How ä, ö, ü, ch and other letters sound</span></button><div class="themes"><div class="small">Color scheme</div><div class="row">';
+    html += '</ul><button class="cat" id="sounds" style="margin-top:12px;width:100%"><span class="name">German sounds</span><span class="meta">How ä, ö, ü, ch and other letters sound</span></button></div><div class="themes"><div class="small">Color scheme</div><div class="row">';
     THEMES.forEach(function (t) {
       html += '<button class="swatch" data-theme="' + t.id + '" aria-pressed="' + (t.id === theme) + '"><i style="background:' + t.color + '"></i>' + t.name + '</button>';
     });
@@ -82,6 +139,12 @@
     app.innerHTML = html;
     app.querySelectorAll(".cat[data-cat]").forEach(function (b) { b.onclick = function () { go("#/c/" + b.dataset.cat); }; });
     document.getElementById("sounds").onclick = function () { go("#/sounds"); };
+    document.getElementById("q").addEventListener("input", function (e) { drawResults(e.target.value); });
+    if (fromSearch) {
+      var fs = fromSearch; fromSearch = null;
+      document.getElementById("q").value = fs.q; drawResults(fs.q);
+      window.scrollTo(0, fs.y);
+    }
     app.querySelectorAll(".swatch").forEach(function (b) {
       b.onclick = function () { theme = b.dataset.theme; store.set("gf.theme", theme); applyTheme(); viewHome(); };
     });
@@ -120,6 +183,7 @@
   }
 
   function viewCat(ci) {
+    fromSearch = null;
     var c = cats[ci];
     var html = '<div class="topbar"><button class="back" id="home">← Categories</button><span class="count">' + known(c) + ' / ' + c.cards.length + ' known</span></div>' +
       '<h2>' + esc(c.name) + '</h2><ul class="list">';
@@ -181,7 +245,7 @@
     var hasQ = card.kind === "pattern" && card.p.slots;
     var canSpeak = true;
 
-    var html = '<div class="topbar"><button class="back" id="back">← ' + esc(c.name) + '</button><span class="count">' + (n + 1) + ' / ' + c.cards.length + '</span></div>' +
+    var html = '<div class="topbar"><button class="back" id="back">← ' + (fromSearch ? "Search results" : esc(c.name)) + '</button><span class="count">' + (n + 1) + ' / ' + c.cards.length + '</span></div>' +
       '<button class="card" id="card" aria-label="Flip card"><div class="face face-front"><span class="lang">English</span><div class="big" id="en"></div><div class="hint">Tap to see the German</div></div>' +
       '<div class="face face-back"><span class="lang">Deutsch</span><div class="big" id="de"></div><div class="sayit" id="sayit" hidden></div><div class="note" id="note" hidden></div></div></button>' +
       '<div class="pickers">';
@@ -247,7 +311,7 @@
     function mark(s) { setStatus(card, s); update(); if (status(card)) setTimeout(advance, 250); }
     document.getElementById("learn").onclick = function () { mark("learning"); };
     document.getElementById("know").onclick = function () { mark("known"); };
-    document.getElementById("back").onclick = function () { go("#/c/" + ci); };
+    document.getElementById("back").onclick = function () { go(fromSearch ? "#/" : "#/c/" + ci); };
     document.getElementById("prev").onclick = function () { if (n > 0) go("#/c/" + ci + "/" + (n - 1)); else go("#/c/" + ci); };
     document.getElementById("next").onclick = advance;
     if (canSpeak) {
@@ -358,7 +422,8 @@
       if (h[2] !== undefined) return viewCard(+h[1], +h[2]);
       return viewCat(+h[1]);
     }
-    viewHome(); window.scrollTo(0, 0);
+    var keepY = fromSearch ? fromSearch.y : 0;
+    viewHome(); window.scrollTo(0, keepY);
   }
   document.addEventListener("keydown", function (e) {
     var card = document.getElementById("card");
