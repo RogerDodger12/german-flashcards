@@ -123,7 +123,7 @@
     var html = '<h1>English to German Flashcards</h1><p class="sub">English to German phrases for travel and everyday conversation.</p>' +
       '<div class="overall"><div class="bar"><i style="width:' + (total ? got / total * 100 : 0) + '%"></i></div>' +
       '<div class="small">' + got + ' of ' + total + ' marked known</div></div>' +
-      '<input id="q" class="search" type="search" placeholder="Search words and phrases (English or German)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search"><div id="results"></div>' +
+      '<input id="q" class="search" type="search" placeholder="Search English or German" style="display:block;width:100%;box-sizing:border-box;font-size:16px;-webkit-appearance:none;appearance:none" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search"><div id="results"></div>' +
       '<div id="catsbox"><h2>Categories</h2><ul class="cats" style="margin-top:12px">';
     cats.forEach(function (c, i) {
       var k = known(c);
