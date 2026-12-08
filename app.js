@@ -114,7 +114,7 @@
         '<span class="txt">' + esc(rowLabel(e.card)) + '<br><span class="small">' + esc(t.de) + '</span></span><span class="tag">' + esc(e.cat) + '</span></button></li>';
     });
     box.innerHTML = html + "</ul>";
-    box.querySelectorAll(".item").forEach(function (b) { b.onclick = function () { fromSearch = { q: q, y: window.scrollY }; go("#/c/" + b.dataset.ci + "/" + b.dataset.n); }; });
+    box.querySelectorAll(".item").forEach(function (b) { b.onclick = function () { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); fromSearch = { q: q, y: window.scrollY }; go("#/c/" + b.dataset.ci + "/" + b.dataset.n); }; });
   }
 
   function viewHome() {
